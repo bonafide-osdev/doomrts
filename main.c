@@ -51,13 +51,16 @@ static const int unit_toughness[] = {
 
 typedef struct
 {
-	thread_num owner;
+	tid_t owner;	// its thread
 	int x;
 	int y;
 	int target;
 	unsigned char type;
 	int health;
 } player_t;
+
+// (svn gave each 1024 bytes, too few for printf)
+#define THREAD_STACK 8192
 
 static volatile int numplayers;	// (the players' threads read these while entry fills them in)
 static player_t player[1024];
@@ -131,13 +134,11 @@ void entry(void)
 {
 	int idx;
 	int cost;
-	thread_num owner;
 	srand((unsigned)time(0));
 
 	dprintf("Starting game...\n");
 
 	numplayers = 0;
-	owner = who_am_i();
 	while (teampoints[0] >= 15 || teampoints[1] >= 45)
 	{
 		idx = rand() % 8;
@@ -151,8 +152,7 @@ void entry(void)
 		player[numplayers].type = idx;
 		player[numplayers].health = unit_toughness[idx];
 		player[numplayers].target = -1;
-		owner.tid = create_thread((thread_func)gamecycle, 1024, "i", numplayers);
-		player[numplayers].owner = owner;
+		player[numplayers].owner = create_thread((thread_func)gamecycle, THREAD_STACK, "i", numplayers);
 		numplayers++;
 	}
 	do
